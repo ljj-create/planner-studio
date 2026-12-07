@@ -66,6 +66,8 @@ function dateKey(d = new Date()) {
 
 function formatCountdown(task) {
   const diff = new Date(task.dueAt).getTime() - Date.now()
+  // 到期时间缺失或格式坏掉时别算出一堆 NaN
+  if (!Number.isFinite(diff)) return { text: '时间未知', overdue: false }
   if (diff <= 0) return { text: '已过期', overdue: true }
   const days = Math.floor(diff / 86400000)
   const hours = Math.floor(diff / 3600000) % 24
@@ -96,12 +98,15 @@ function renderTasks() {
     time.textContent = count.text
     const due = document.createElement('span')
     due.className = 'card-due'
-    due.textContent = new Date(task.dueAt).toLocaleString('zh-CN', {
-      month: 'numeric',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+    const dueDate = new Date(task.dueAt)
+    due.textContent = Number.isFinite(dueDate.getTime())
+      ? dueDate.toLocaleString('zh-CN', {
+          month: 'numeric',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : '日期未填'
     const del = document.createElement('button')
     del.className = 'icon-btn'
     del.textContent = '×'
