@@ -75,6 +75,20 @@ function dateKeyOf(d) {
   return `${y}-${m}-${day}`
 }
 
+// 到期时间解析不了的（空值、手改坏的字符串）排到最后，不让坏数据搅乱正常顺序
+function dueTimeOf(task) {
+  const ms = new Date(task.dueAt).getTime()
+  return Number.isFinite(ms) ? ms : Number.POSITIVE_INFINITY
+}
+
+// 升序比较；两端都是 Infinity 时直接算相等，避免 Infinity - Infinity 得到 NaN
+function byDueAt(a, b) {
+  const ta = dueTimeOf(a)
+  const tb = dueTimeOf(b)
+  if (ta === tb) return 0
+  return ta < tb ? -1 : 1
+}
+
 const WEEKDAY_SHORT = ['日', '一', '二', '三', '四', '五', '六']
 const DAY_MS = 86400000
 
@@ -239,8 +253,9 @@ class DataStore {
     return this.getTodos(dateKey)
   }
 
+  // 未来任务一律按到期时间升序返回，最近的排最前；返回副本，不改动存储里的原始顺序
   getTasks() {
-    return this.data.futureTasks
+    return this.data.futureTasks.slice().sort(byDueAt)
   }
   getDailyTasks() {
     return this.data.dailyTasks
@@ -320,7 +335,7 @@ class DataStore {
   removeTask(id) {
     this.data.futureTasks = this.data.futureTasks.filter((t) => t.id !== id)
     this.save()
-    return this.data.futureTasks
+    return this.getTasks()
   }
 
   clearOverdueTasks() {
@@ -328,7 +343,7 @@ class DataStore {
     const remaining = this.data.futureTasks.filter((t) => new Date(t.dueAt).getTime() > now)
     this.data.futureTasks = remaining
     this.save()
-    return remaining
+    return this.getTasks()
   }
 
   getSettings() {

@@ -108,6 +108,51 @@ test('removeTask 删除指定任务', () => {
   fs.rmSync(dir, { recursive: true, force: true })
 })
 
+test('getTasks 按到期时间升序返回，与添加顺序无关', () => {
+  const { store, dir } = tmpStore()
+  store.addTask('第三', '2026-12-20T09:00:00')
+  store.addTask('第一', '2026-12-08T09:00:00')
+  store.addTask('第二', '2026-12-15T09:00:00')
+
+  assert.deepEqual(
+    store.getTasks().map((t) => t.title),
+    ['第一', '第二', '第三']
+  )
+  // 返回的是副本，不能影响存储里的原始顺序
+  assert.deepEqual(
+    store.data.futureTasks.map((t) => t.title),
+    ['第三', '第一', '第二']
+  )
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test('getTasks 同一天内按具体时刻排，先到期在前', () => {
+  const { store, dir } = tmpStore()
+  store.addTask('晚上', '2026-12-08T21:00:00')
+  store.addTask('下午', '2026-12-08T14:00:00')
+  store.addTask('上午', '2026-12-08T08:30:00')
+
+  assert.deepEqual(
+    store.getTasks().map((t) => t.title),
+    ['上午', '下午', '晚上']
+  )
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test('getTasks 到期时间不合法的任务沉底，不影响其余顺序', () => {
+  const { store, dir } = tmpStore()
+  store.addTask('坏的', '不是时间')
+  store.addTask('晚的', '2026-12-20T09:00:00')
+  store.addTask('早的', '2026-12-08T09:00:00')
+  store.addTask('空的', '')
+
+  assert.deepEqual(
+    store.getTasks().map((t) => t.title),
+    ['早的', '晚的', '坏的', '空的']
+  )
+  fs.rmSync(dir, { recursive: true, force: true })
+})
+
 test('clearOverdueTasks 只清除已过期的任务', () => {
   const { store, dir } = tmpStore()
   store.addTask('已过期任务', '2000-01-01T00:00:00')
