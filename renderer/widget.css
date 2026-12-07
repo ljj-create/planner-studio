@@ -127,9 +127,9 @@ body[data-theme="dark"] .motto {
   color: var(--muted);
 }
 
-/* 待办面板按内容收缩：条目少时不撑出空白，条目多时压缩并滚动，不用写死高度 */
+/* 待办面板按内容长、且不让步：它是主面板，被别的面板挤到只剩标题就没意义了 */
 .todo-panel {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -157,7 +157,8 @@ body[data-theme="dark"] .motto {
   display: flex;
   flex-direction: column;
   flex: 0 1 auto;
-  min-height: 0;
+  /* 内容再多也留出约两天的位置，别被压成一条缝 */
+  min-height: 60px;
   overflow-y: auto;
   -webkit-app-region: no-drag;
 }
@@ -278,7 +279,8 @@ body[data-theme="dark"] .week-day-block.is-today {
   list-style: none;
   flex: 0 1 auto;
   min-height: 0;
-  max-height: none;
+  /* 大约五条；再多就内部滚动，给本周面板留出位置 */
+  max-height: 160px;
   overflow-y: auto;
   -webkit-app-region: no-drag;
 }
@@ -327,6 +329,11 @@ body[data-theme="dark"] .week-day-block.is-today {
 .todo-item.done .todo-text {
   color: var(--muted);
   text-decoration: line-through;
+}
+
+/* 倒计时同样不参与压缩，高度由列表上限兜住 */
+#countdown-panel {
+  flex: none;
 }
 
 .countdown-list {
